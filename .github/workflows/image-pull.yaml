@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # renovate: datasource=github-releases depName=home-operations/flate
-      FLATE_VERSION: v0.8.0
+      FLATE_VERSION: v0.8.1
     outputs:
       images: ${{ steps.extract.outputs.images }}
     steps:
