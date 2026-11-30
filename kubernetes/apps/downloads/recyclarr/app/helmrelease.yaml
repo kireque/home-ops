@@ -19,12 +19,15 @@ spec:
           template:
             data:
               RADARR_API_KEY: "{{ .RADARR_API_KEY }}"
+              RECYCLARR_API_KEY: "{{ .RECYCLARR_API_KEY }}"
               SONARR_API_KEY: "{{ .SONARR_API_KEY }}"
         dataFrom:
           - extract:
               key: radarr
           - extract:
               key: sonarr
+          - extract:
+              key: recyclarr
     defaultPodOptions:
       securityContext:
         runAsNonRoot: true
@@ -41,14 +44,12 @@ spec:
               repository: ghcr.io/recyclarr/recyclarr
               tag: 9.0.0@sha256:4973d11b18b5ef09fb226f4161eecb16434ff7e6b43c56d50fceb52fb22c66c7
             env:
-              RECYCLARR_DATA_DIR: /tmp
+              RECYCLARR_DATA_DIR: /data
             envFrom:
               - externalSecretRef:
                   identifier: recyclarr
-              - secretRef:
-                  name: recyclarr-api-key
             probes:
-              liveness: &probes
+              liveness:
                 enabled: true
                 custom: true
                 spec:
@@ -90,6 +91,10 @@ spec:
     persistence:
       config:
         existingClaim: "{{ .Release.Name }}"
+        globalMounts:
+          - path: /config
+          - path: /data
+            subPath: data
       config-file:
         type: configMap
         name: "{{ .Release.Name }}-configmap"
