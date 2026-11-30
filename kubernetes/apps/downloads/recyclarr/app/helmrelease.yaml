@@ -34,14 +34,7 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
     controllers:
       recyclarr:
-        type: cronjob
-        cronjob:
-          schedule: 0 0 * * *
-          backoffLimit: 0
-          concurrencyPolicy: Forbid
-          successfulJobsHistory: 1
-          failedJobsHistory: 1
-          ttlSecondsAfterFinished: 86400
+        strategy: Recreate
         containers:
           app:
             image:
@@ -52,8 +45,38 @@ spec:
             envFrom:
               - externalSecretRef:
                   identifier: recyclarr
-            args:
-              - sync
+              - secretRef:
+                  name: recyclarr-api-key
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /livez
+                    port: &mgmtPort 7983
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /readyz
+                    port: *mgmtPort
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /livez
+                    port: *mgmtPort
+                  periodSeconds: 10
+                  failureThreshold: 30
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
@@ -61,11 +84,9 @@ spec:
             resources:
               requests:
                 cpu: 10m
-                memory: 64Mi
-              limits:
                 memory: 128Mi
-        pod:
-          restartPolicy: Never
+              limits:
+                memory: 512Mi
     persistence:
       config:
         existingClaim: "{{ .Release.Name }}"
