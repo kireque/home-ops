@@ -11,6 +11,10 @@ spec:
   interval: 1h
   values:
     config:
+      parsers:
+        - name: kubernetes-tag
+          format: regex
+          regex: ^(?<namespace_name>[^_]+)_(?<pod_name>[^_]+)_(?<container_name>[^_]+)$
       service:
         http_listen: 0.0.0.0
         log_level: warn
@@ -20,7 +24,8 @@ spec:
             alias: kubernetes
             path: /var/log/containers/*.log
             tag_regex: (?<pod_name>[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*)_(?<namespace_name>[^_]+)_(?<container_name>.+)-
-            tag: kube.<namespace_name>.<pod_name>.<container_name>
+            # "_" separator: pod names may contain dots (e.g. rbd.csi.ceph.com-*), "_" is invalid in k8s names
+            tag: kube.<namespace_name>_<pod_name>_<container_name>
             # Keep false until every node has a tail.db; true on a fresh DB re-ships all rotated logs
             read_from_head: false
             multiline.parser: cri
