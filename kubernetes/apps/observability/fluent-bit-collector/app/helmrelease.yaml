@@ -39,6 +39,8 @@ spec:
                   labels: true
                   annotations: false
                   namespace_labels: false
+                  # Default 32k truncates API responses for large pods (rook-ceph, cilium) and drops their metadata
+                  buffer_size: 0
         filters:
           - name: nest
             match: kube.*
