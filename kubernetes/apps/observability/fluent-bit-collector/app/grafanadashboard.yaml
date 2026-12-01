@@ -3,7 +3,7 @@
 apiVersion: grafana.integreatly.org/v1beta1
 kind: GrafanaDashboard
 metadata:
-  name: fluent-bit
+  name: fluent-bit-collector
 spec:
   allowCrossNamespaceImport: true
   instanceSelector:
@@ -13,5 +13,5 @@ spec:
     - datasourceName: prometheus
       inputName: DS_PROMETHEUS
   configMapRef:
-    name: fluent-bit-dashboard-fluent-bit
-    key: fluent-bit-fluent-bit.json
+    name: fluent-bit-collector-dashboard
+    key: fluent-bit-collector.json

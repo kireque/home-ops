@@ -1,0 +1,78 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: fluent-bit-collector
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: fluent-bit-collector
+  interval: 1h
+  values:
+    config:
+      service:
+        http_listen: 0.0.0.0
+        log_level: warn
+      pipeline:
+        inputs:
+          - name: tail
+            alias: kubernetes
+            path: /var/log/containers/*.log
+            tag_regex: (?<pod_name>[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*)_(?<namespace_name>[^_]+)_(?<container_name>.+)-
+            tag: kube.<namespace_name>.<pod_name>.<container_name>
+            # Keep false until every node has a tail.db; true on a fresh DB re-ships all rotated logs
+            read_from_head: false
+            multiline.parser: cri
+            skip_long_lines: true
+            skip_empty_lines: true
+            storage.type: ${STORAGE_TYPE_PREFER_FS}
+            db: ${STORAGE_PATH}/tail.db
+            processors:
+              logs:
+                - name: kubernetes
+                  kube_tag_prefix: kube.
+                  regex_parser: kubernetes-tag
+                  merge_log: true
+                  k8s-logging.parser: true
+                  k8s-logging.exclude: true
+                  labels: true
+                  annotations: false
+                  namespace_labels: false
+        filters:
+          - name: nest
+            match: kube.*
+            operation: lift
+            nested_under: kubernetes
+            add_prefix: k_
+          - name: nest
+            match: kube.*
+            operation: lift
+            nested_under: k_labels
+            add_prefix: k_labels_
+          - name: modify
+            match: kube.*
+            rename:
+              - k_labels_app.kubernetes.io/name app
+              - k_labels_app app
+              - k_labels_k8s-app app
+        outputs:
+          - name: http
+            alias: victoria-logs
+            match: kube.*
+            host: victoria-logs-server.observability.svc.cluster.local
+            port: 9428
+            uri: /insert/jsonline?_stream_fields=stream,k_namespace_name,k_pod_name,app&_msg_field=log&_time_field=date
+            format: json_lines
+            json_date_format: iso8601
+            compress: gzip
+            log_response_payload: false
+    dashboards:
+      enabled: true
+    image:
+      repository: ghcr.io/fluent/fluent-bit
+      tag: 5.2.1@sha256:8db4e4fc1009fd6dabac7e6a3366ad006ca0c3a140ea938db79044d52964943d
+    serviceMonitor:
+      enabled: true
+    storage:
+      enabled: true
