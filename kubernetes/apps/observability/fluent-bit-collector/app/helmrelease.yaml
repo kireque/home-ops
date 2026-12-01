@@ -26,8 +26,9 @@ spec:
             tag_regex: (?<pod_name>[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*)_(?<namespace_name>[^_]+)_(?<container_name>.+)-
             # "_" separator: pod names may contain dots (e.g. rbd.csi.ceph.com-*), "_" is invalid in k8s names
             tag: kube.<namespace_name>_<pod_name>_<container_name>
-            # Keep false until every node has a tail.db; true on a fresh DB re-ships all rotated logs
-            read_from_head: false
+            # Offsets for known files come from tail.db; this only makes new pods' files start at line 1.
+            # Don't set true on an empty tail.db (new node / wiped /var): it re-ships every rotated log.
+            read_from_head: true
             multiline.parser: cri
             skip_long_lines: true
             skip_empty_lines: true
