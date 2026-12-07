@@ -74,7 +74,7 @@ spec:
           ai-subtitle-translator:
             image:
               repository: ghcr.io/lavx/ai-subtitle-translator
-              tag: v2.1.1@sha256:e22abba9625b96df6727354f10933da312a084ffeae68f0eb1f9a82492f5e48d
+              tag: v2.2.0@sha256:01989baa682a6df8011e0b4410f2c6b389febd29387ebfb0b77b17eb455e14f9
             env:
               OPENROUTER_API_BASE: http://litellm.ai.svc.cluster.local:4000/v1
               OPENROUTER_DEFAULT_MODEL: gpt-5.4
