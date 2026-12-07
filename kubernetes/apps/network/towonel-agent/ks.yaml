@@ -15,4 +15,4 @@ spec:
     name: flux-system
     namespace: flux-system
   dependsOn:
-    - name: cloudflare-dns
+    - name: ovh-dns
