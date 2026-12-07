@@ -39,9 +39,6 @@ spec:
     sources:
       - crd
       - gateway-httproute
-    # Same owner and prefix as cloudflare-dns: the OVH zone already holds
-    # its registry records, so this instance adopts them instead of
-    # recreating every record
     txtOwnerId: default
     txtPrefix: k8s.
     domainFilters:

@@ -26,7 +26,6 @@ patches:
       kind: HelmRelease
 resources:
   - ./clusterissuer.yaml
-  - ./externalsecret.yaml
   - ./grafanadashboard.yaml
   - ./helmrelease.yaml
   - ./ocirepository.yaml
