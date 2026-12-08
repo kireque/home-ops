@@ -41,7 +41,7 @@ services:
       GARAGE_UI_SERVER_HOST: 0.0.0.0
       GARAGE_UI_SERVER_PORT: 8080
       GARAGE_UI_SERVER_ROOT_URL: https://garage.econline.nl
-    image: docker.io/noooste/garage-ui:v0.14.0@sha256:e4a33c448304a3f6e60f08d6aa71b2471fd79ac870a5c7e178ea247dea3238b3
+    image: docker.io/noooste/garage-ui:v0.15.0@sha256:da606f64b19dd298f89dc72b6e1018f82d7165f1744c86d9a5c75ba54c971634
     labels:
       dexd.enabled: 'true'
       traefik.enable: 'true'
