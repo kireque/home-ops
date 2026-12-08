@@ -21,7 +21,7 @@ spec:
   groupNamespaceSelector: {}
   # Must match the Kanidm client kaniop is built with (0.23.0 → 1.12.x); a newer
   # server is flagged incompatible and the StatefulSet is never created
-  image: docker.io/kanidm/server:1.12.2@sha256:603e4586ebde5a6f90d4ba579f44a25813d831da80576906208bd4df248ecbea
+  image: docker.io/kanidm/server:1.12.3@sha256:584c9b301e1c24cf7e62b808b19d13904f11e4a55887b68368e157824fa39b6c
   logLevel: info
   oauth2ClientNamespaceSelector: {}
   origin: https://idm.econline.nl
