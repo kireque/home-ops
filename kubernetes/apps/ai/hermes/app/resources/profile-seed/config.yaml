@@ -80,6 +80,10 @@ agent:
     - x_search
     - yuanbao
 
+# v1.0 removed the default step cap on subagents; keep them bounded like the parent
+delegation:
+  max_iterations: 60
+
 platform_toolsets:
   cli:
     - clarify
