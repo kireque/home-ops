@@ -18,7 +18,7 @@ spec:
           app:
             image:
               repository: docker.io/searxng/searxng
-              tag: 2026.12.6-2fdf4a821@sha256:1063d2f4fe52161f4a0d100b5b64513ff08f14a3402477ab46eef3278cb947f5
+              tag: 2026.12.12-782b59810@sha256:d48dcf140e2ab93a253f4ecf68dde0eff4b358e7ca411b255827a5b3063b3fb2
             envFrom:
               - secretRef:
                   name: "{{ .Release.Name }}-secret"
