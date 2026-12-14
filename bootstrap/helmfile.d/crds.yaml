@@ -21,7 +21,7 @@ releases:
     # mirror to docker.io and the helmfile manager then refuses the update
     # (depName mismatch), leaving this pin stuck
     chart: oci://docker.io/envoyproxy/gateway-helm
-    version: 1.10.0
+    version: 1.10.1
 
   - name: grafana-operator
     namespace: observability

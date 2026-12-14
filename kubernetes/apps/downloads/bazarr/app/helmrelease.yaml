@@ -25,7 +25,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lavx/bazarr
-              tag: 2.7.2@sha256:62da4872e5e37e1fc7837e5a1a5da6672a7296fedb187a45cbd25fd76a356c88
+              tag: 2.8.0@sha256:0f097fd270387146ead3b11ddc55a97463a5a16e0fd41d2a73badba56aa8f982
             args:
               - docker/supervisor.py
               - --no-update
@@ -74,7 +74,7 @@ spec:
           ai-subtitle-translator:
             image:
               repository: ghcr.io/lavx/ai-subtitle-translator
-              tag: v2.3.0@sha256:01edd61ae788d06d013709f753af7021db4d104012d0bbd6c790c12b5d726212
+              tag: v2.4.0@sha256:a22931821c0906f5818b78b7bf8d5db9be3147a32598d6a98824b6acc245d190
             env:
               OPENROUTER_API_BASE: http://litellm.ai.svc.cluster.local:4000/v1
               OPENROUTER_DEFAULT_MODEL: gpt-5.4

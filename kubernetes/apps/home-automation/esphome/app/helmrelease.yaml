@@ -70,7 +70,7 @@ spec:
           app:
             image:
               repository: ghcr.io/home-operations/esphome
-              tag: 2026.11.2@sha256:f40cd6abf097099dfd15026621166b7c308855fa1c822d33b32fa58473b6764d
+              tag: 2026.11.3@sha256:3a0bfe106eeb8a8f2bad1fffa3d4f8d5dea3ae5b8d33ffd18e5ca8e910f73d7d
             env:
               ESPHOME_ESP_IDF_PREFIX: /cache/idf
             probes:
@@ -112,7 +112,7 @@ spec:
           code-server:
             image:
               repository: ghcr.io/coder/code-server
-              tag: 4.149.1@sha256:1f1b0f56afa94fff5296af7e691b8590be72642c0723f9a9c4315c2906628baa
+              tag: 4.150.0@sha256:7d9dc40e24bc3629179e3faf6902b3878b2947897e1c0ffa57e4f9b4fe201ceb
             args:
               - --auth
               - none
