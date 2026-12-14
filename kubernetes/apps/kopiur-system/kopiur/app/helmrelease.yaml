@@ -8,7 +8,11 @@ spec:
   chartRef:
     kind: OCIRepository
     name: kopiur
+  install:
+    crds: CreateReplace
   interval: 1h
+  upgrade:
+    crds: CreateReplace
   values:
     features:
       kopiaUi:
