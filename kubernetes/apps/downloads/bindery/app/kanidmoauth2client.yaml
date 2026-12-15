@@ -1,0 +1,37 @@
+---
+# TODO: add schema
+# kaniop writes the credentials to bindery-kanidm-oauth2-credentials.
+# Issuer: https://idm.econline.nl/oauth2/openid/bindery
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmOAuth2Client
+metadata:
+  name: bindery
+spec:
+  # Bindery grants admin to users whose BINDERY_OIDC_GROUP_CLAIM contains
+  # BINDERY_OIDC_ADMIN_GROUP; a fixed value avoids depending on Kanidm's group naming
+  claimMap:
+    - joinStrategy: array
+      name: bindery_role
+      valuesMap:
+        - group: homelab-admins@idm.econline.nl
+          values:
+            - admin
+  disableConsentPrompt: true
+  displayname: Bindery
+  image:
+    url: https://cdn.jsdelivr.net/gh/vavallee/bindery@main/web/public/icon-192.png
+  kanidmRef:
+    name: sso
+    namespace: security
+  origin: https://bindery.econline.nl/
+  preferShortUsername: true
+  # provider id in Bindery is "kanidm"
+  redirectUrl:
+    - https://bindery.econline.nl/api/v1/auth/oidc/kanidm/callback
+  scopeMap:
+    - group: homelab-admins@idm.econline.nl
+      scopes:
+        - email
+        - openid
+        - profile
+  strictRedirectUrl: true
