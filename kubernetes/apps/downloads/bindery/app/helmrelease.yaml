@@ -1,0 +1,195 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: bindery
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: bindery
+  interval: 1h
+  values:
+    externalSecrets:
+      bindery:
+        secretStoreRef:
+          kind: ClusterSecretStore
+          name: onepassword-connect
+        target:
+          template:
+            data:
+              BINDERY_API_KEY: "{{ .API_KEY }}"
+              PROWLARR_API_KEY: "{{ .PROWLARR_API_KEY }}"
+              SABNZBD_API_KEY: "{{ .api_key }}"
+        dataFrom:
+          - extract:
+              key: bindery
+          - extract:
+              key: prowlarr
+          - extract:
+              key: sabnzbd
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+    controllers:
+      bindery:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/vavallee/bindery
+              tag: v1.56.0@sha256:fd8c42389fc2f3d00da8773adacc3589e8987962983f266cb9a50a363c92f1ad
+            env:
+              # seed only: Bindery reads it when its database holds no API key
+              BINDERY_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: bindery
+                    key: BINDERY_API_KEY
+              # same /media mount as SABnzbd, so download paths need no remapping
+              BINDERY_AUDIOBOOK_DIR: /media/audiobooks
+              BINDERY_DATA_DIR: /config
+              BINDERY_DB_PATH: /config/bindery.db
+              BINDERY_DOWNLOAD_DIR: /media/downloads/complete
+              BINDERY_LIBRARY_DIR: /media/books
+              # Kanidm sign-in; the provider itself (id "kanidm") is stored in Bindery's settings
+              BINDERY_OIDC_ADMIN_GROUP: admin
+              BINDERY_OIDC_GROUP_CLAIM: bindery_role
+              BINDERY_OIDC_KANIDM_CLIENT_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: bindery-kanidm-oauth2-credentials
+                    key: CLIENT_SECRET
+              BINDERY_OIDC_KANIDM_ISSUER: https://idm.econline.nl/oauth2/openid/bindery
+              BINDERY_OIDC_REDIRECT_BASE_URL: https://bindery.econline.nl
+              BINDERY_PORT: &port 8787
+              BINDERY_TELEMETRY_DISABLED: "true"
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: *port
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health/ready
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: *port
+                  failureThreshold: 30
+                  periodSeconds: 10
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: {drop: ["ALL"]}
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+      # SABnzbd category + download client, Prowlarr + indexers, root folders, Kanidm provider;
+      # idempotent, reruns on every upgrade
+      setup:
+        type: job
+        annotations:
+          helm.sh/hook: post-install,post-upgrade
+          helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+        job:
+          backoffLimit: 3
+        containers:
+          app:
+            # python3 from the SABnzbd image, which Renovate already tracks
+            image:
+              repository: ghcr.io/home-operations/sabnzbd
+              tag: 5.1.3@sha256:07790a7829201d9ea302e8b862078beac4b1a07003fe8359e3f069b6bcd84a95
+            command:
+              - python3
+              - /scripts/setup.py
+            env:
+              BINDERY_URL: http://bindery.downloads.svc.cluster.local:8787
+              OIDC_CLIENT_ID:
+                valueFrom:
+                  secretKeyRef:
+                    name: bindery-kanidm-oauth2-credentials
+                    key: CLIENT_ID
+              OIDC_ISSUER: https://idm.econline.nl/oauth2/openid/bindery
+              PROWLARR_URL: http://prowlarr.downloads.svc.cluster.local
+              ROOT_FOLDERS: /media/books,/media/audiobooks
+              SABNZBD_CATEGORY: books-bindery
+              SABNZBD_URL: http://sabnzbd.downloads.svc.cluster.local
+            envFrom:
+              - externalSecretRef:
+                  identifier: bindery
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+        pod:
+          restartPolicy: Never
+    service:
+      app:
+        controller: bindery
+        ports:
+          http:
+            port: *port
+    route:
+      app:
+        hostnames:
+          - "{{ .Release.Name }}.econline.nl"
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+    persistence:
+      config:
+        existingClaim: "{{ .Release.Name }}"
+        advancedMounts:
+          bindery:
+            app:
+              - path: /config
+      media:
+        type: nfs
+        server: gladius.home.econline.nl
+        path: /mnt/tank/media
+        advancedMounts:
+          bindery:
+            app:
+              - path: /media
+      scripts:
+        type: configMap
+        name: bindery-configmap
+        advancedMounts:
+          setup:
+            app:
+              - path: /scripts
+                readOnly: true
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          bindery:
+            app:
+              - path: /tmp

@@ -22,6 +22,7 @@ patches:
 
 resources:
   - ./bazarr/ks.yaml
+  - ./bindery/ks.yaml
   - ./chaski/ks.yaml
   - ./listenarr/ks.yaml
   - ./prowlarr/ks.yaml
