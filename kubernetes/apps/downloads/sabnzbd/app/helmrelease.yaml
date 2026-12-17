@@ -48,6 +48,8 @@ spec:
                 sabnzbd.downloads.svc.cluster,
                 sabnzbd.downloads.svc.cluster.local,
                 sabnzbd.econline.nl
+              # 5.2.0 refuses X-Forwarded-For unless verified; with empty local_ranges it trusts private ranges (envoy pods)
+              SABNZBD__VERIFY_XFF_HEADER: 1
             envFrom:
               - externalSecretRef:
                   identifier: sabnzbd
