@@ -1,7 +1,15 @@
 {
 	email {$CADDY_ACME_EMAIL}
+	# Port 80 is closed at the Azure NSG, so there is no HTTP entry point:
+	# no redirect server, and ACME validates via TLS-ALPN-01 on 443 only.
+	# http_port stays off 80 so nothing binds it even inside the container.
 	http_port 8080
 	https_port 8443
+	auto_https disable_redirects
+	cert_issuer acme {
+		email {$CADDY_ACME_EMAIL}
+		disable_http_challenge
+	}
 
 	layer4 {
 		:443 {
@@ -21,15 +29,6 @@
 				}
 			}
 		}
-		:80 {
-			@local_http http host {$VPS_LOCAL_HOSTS}
-			route @local_http {
-				proxy {
-					proxy_protocol v2
-					upstream 127.0.0.1:8080
-				}
-			}
-		}
 	}
 
 	servers :8443 {
@@ -39,14 +38,6 @@
 				allow 127.0.0.1/32
 			}
 			tls
-		}
-	}
-	servers :8080 {
-		listener_wrappers {
-			proxy_protocol {
-				timeout 2s
-				allow 127.0.0.1/32
-			}
 		}
 	}
 

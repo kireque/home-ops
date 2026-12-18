@@ -12,8 +12,8 @@ services:
         hub.econline.nl
         towonel-doco-cd.econline.nl
         towonel-status.econline.nl
+    # 443 only: port 80 is closed at the Azure NSG (ACME uses TLS-ALPN-01).
     ports:
-      - "80:80"
       - "443:443"
     configs:
       - source: caddyfile
