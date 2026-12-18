@@ -1,13 +1,16 @@
 #!/bin/bash
 set -euo pipefail
 
-if [[ -z "${1:-}" ]]; then
-    echo "Usage: $0 <countries>" >&2
+if [[ $# -eq 0 ]]; then
+    echo "Usage: $0 <country> [<country> ...]" >&2
     exit 1
 fi
 
-COUNTRIES="$1"
+# Accept the countries as one quoted argument ("RU CN") or as separate
+# arguments (RU CN) — the cron jobs pass them unquoted.
+COUNTRIES="$*"
 IPSET_NAME="countries-blocked"
+TEMP_SET="countries-blocked-tmp"
 LOCK_FILE="/var/run/geo-block.lock"
 LOG_FILE="/var/log/geo-block.log"
 COUNTRY_DIR="/opt/geo-block/zones"
@@ -23,25 +26,34 @@ acquire_lock() {
 
 acquire_lock
 
-log "Starting country block update"
+log "Starting country block update for: $COUNTRIES"
 
 mkdir -p "$COUNTRY_DIR"
 
 for country in $COUNTRIES; do
     ZONE_URL="https://www.ipdeny.com/ipblocks/data/countries/${country,,}.zone"
     ZONE_FILE="$COUNTRY_DIR/${country,,}.zone"
+    TMP_FILE="$ZONE_FILE.tmp"
 
-    if curl -sf "$ZONE_URL" -o "$ZONE_FILE"; then
+    # Download to a temp file so a failed or empty download never replaces
+    # the last good zone file.
+    if curl -sf --retry 3 --retry-delay 5 "$ZONE_URL" -o "$TMP_FILE" && [[ -s "$TMP_FILE" ]]; then
+        mv "$TMP_FILE" "$ZONE_FILE"
         log "Downloaded zone file for $country ($(wc -l < "$ZONE_FILE") entries)"
     else
-        log "ERROR: Failed to download zone file for $country"
+        rm -f "$TMP_FILE"
+        if [[ -f "$ZONE_FILE" ]]; then
+            log "ERROR: Failed to download zone file for $country; keeping previous file"
+        else
+            log "ERROR: Failed to download zone file for $country; no previous file, $country is NOT blocked"
+        fi
     fi
 done
 
 log "Creating ipset set if not exists"
 ipset create -exist "$IPSET_NAME" hash:net family inet hashsize 16384 maxelem 131072 timeout 0
 
-TEMP_SET="countries-blocked-tmp"
+ipset destroy "$TEMP_SET" 2>/dev/null || true
 ipset create "$TEMP_SET" hash:net family inet hashsize 16384 maxelem 131072 timeout 0
 
 for country in $COUNTRIES; do
@@ -57,7 +69,7 @@ done
 ipset swap "$TEMP_SET" "$IPSET_NAME"
 ipset destroy "$TEMP_SET"
 
-log "Country block update complete. Total entries: $(ipset list "$IPSET_NAME" | grep -c 'Members:')"
+log "Country block update complete. Total entries: $(ipset list "$IPSET_NAME" -t | awk '/^Number of entries:/ {print $4}')"
 
 # Setup iptables rules
 iptables -N GEO_BLOCK_CHAIN 2>/dev/null || true

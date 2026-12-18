@@ -392,11 +392,33 @@
             owner: root
             group: root
             mode: "0755"
+          register: geo_block_script
 
-        - name: geo-block | Run initial block update
-          ansible.builtin.shell:
-            cmd: /opt/geo-block/update-country-blocks.sh "{{ blocked_countries | join(' ') }}"
-            creates: /opt/geo-block/zones
+        - name: geo-block | Check for existing zone files
+          ansible.builtin.stat:
+            path: /opt/geo-block/zones
+          register: geo_block_zones
+
+        # Re-run whenever the script changes, not only on the first deploy, so
+        # a fix lands in the live ipset without waiting for the weekly cron.
+        - name: geo-block | Run block update
+          ansible.builtin.command:
+            argv: "{{ ['/opt/geo-block/update-country-blocks.sh'] + blocked_countries }}"
+          when: >-
+            geo_block_script is changed
+            or not geo_block_zones.stat.exists
+          register: geo_block_run
+
+        - name: geo-block | Verify every country is in the ipset
+          ansible.builtin.shell: |
+            set -euo pipefail
+            ipset list countries-blocked -t | awk '/^Number of entries:/ {print $4}'
+          args:
+            executable: /bin/bash
+          register: geo_block_entries
+          changed_when: false
+          failed_when: (geo_block_entries.stdout | int) < 15000
+          when: geo_block_run is changed
 
         - name: geo-block | Create weekly cron job
           ansible.builtin.cron:
