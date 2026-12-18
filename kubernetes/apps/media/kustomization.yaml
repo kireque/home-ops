@@ -21,12 +21,9 @@ patches:
       kind: Namespace
 
 resources:
-  - ./agregarr/ks.yaml
   - ./audiobookshelf/ks.yaml
   - ./immich/ks.yaml
   - ./jellyfin/ks.yaml
-  - ./plex/ks.yaml
   - ./seerr/ks.yaml
   - ./silo/ks.yaml
-  - ./tautulli/ks.yaml
   - ./watchstate/ks.yaml
