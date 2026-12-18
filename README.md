@@ -83,7 +83,7 @@ My cluster is a 3-node [Talos Linux](https://www.talos.dev) cluster, currently o
 | `network` | Cilium ingress bits, Envoy Gateway, ovh-dns, unifi-dns, towonel-agent, echo |
 | `observability` | kube-prometheus-stack, Grafana, VictoriaLogs, fluent-bit, Gatus, kromgo, Headlamp, KEDA, silence-operator, smartctl-exporter, blackbox-exporter |
 | `home-automation` | Home Assistant, Zigbee2MQTT, ESPHome, Frigate, Mosquitto |
-| `media` | Jellyfin, seerr, watchstate (Plex, Tautulli and agregarr archived: scaled to zero) |
+| `media` | Jellyfin, seerr, watchstate, Silo, Immich, Audiobookshelf |
 | `downloads` | sabnzbd, Prowlarr, Sonarr, Radarr, Bazarr, Recyclarr, chaski |
 | `ai` | LiteLLM (litellm-operator) + MCP servers (context7, home-assistant), Hermes Agent, SearXNG |
 | `actions-runner-system` | actions-runner-controller + runners |
