@@ -45,10 +45,22 @@ for country in $COUNTRIES; do
         if [[ -f "$ZONE_FILE" ]]; then
             log "ERROR: Failed to download zone file for $country; keeping previous file"
         else
-            log "ERROR: Failed to download zone file for $country; no previous file, $country is NOT blocked"
+            log "ERROR: Failed to download zone file for $country; no previous file"
         fi
     fi
 done
+
+# Never publish a set that is missing a country: leave the live set (and the
+# iptables rules) untouched and fail, so the next run or Ansible retries.
+MISSING=""
+for country in $COUNTRIES; do
+    [[ -s "$COUNTRY_DIR/${country,,}.zone" ]] || MISSING="$MISSING $country"
+done
+if [[ -n "$MISSING" ]]; then
+    log "ERROR: No usable zone file for:$MISSING; keeping the current set, aborting"
+    echo "No usable zone file for:$MISSING" >&2
+    exit 1
+fi
 
 log "Creating ipset set if not exists"
 ipset create -exist "$IPSET_NAME" hash:net family inet hashsize 16384 maxelem 131072 timeout 0
