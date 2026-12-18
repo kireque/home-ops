@@ -49,6 +49,9 @@
       // tuppr KubernetesUpgrade), so the group holds 2 updates; any higher
       // minimum keeps Kubernetes upgrades parked under "Group Size Not Met".
       minimumGroupSize: 2,
+      // Kubernetes upgrades wait on the Renovate Dashboard until a checkbox
+      // there is ticked, so they only start when there is time to follow up.
+      dependencyDashboardApproval: true,
     },
     {
       description: "Rook-Ceph Group",
