@@ -376,6 +376,9 @@
           - KP
           - BY
           - CU
+        # All 7 zones are ~23.4k entries; RU alone is ~11.5k. Below this the
+        # set is missing countries (the old RU-only bug, or failed downloads).
+        geo_block_min_entries: 15000
       block:
         - name: geo-block | Create directory
           ansible.builtin.file:
@@ -392,11 +395,36 @@
             owner: root
             group: root
             mode: "0755"
+          register: geo_block_script
 
-        - name: geo-block | Run initial block update
-          ansible.builtin.shell:
-            cmd: /opt/geo-block/update-country-blocks.sh "{{ blocked_countries | join(' ') }}"
-            creates: /opt/geo-block/zones
+        # Gate on the live set, not on files on disk: a failed refresh must be
+        # retried by the next run instead of being skipped as "already done".
+        - name: geo-block | Count live ipset entries
+          ansible.builtin.shell: |
+            ipset list countries-blocked -t 2>/dev/null | awk '/^Number of entries:/ {print $4}'
+          args:
+            executable: /bin/bash
+          register: geo_block_before
+          changed_when: false
+          check_mode: false
+
+        - name: geo-block | Run block update
+          ansible.builtin.command:
+            argv: "{{ ['/opt/geo-block/update-country-blocks.sh'] + blocked_countries }}"
+          when: >-
+            geo_block_script is changed
+            or (geo_block_before.stdout | int) < geo_block_min_entries
+
+        - name: geo-block | Verify the ipset holds every country
+          ansible.builtin.shell: |
+            set -euo pipefail
+            ipset list countries-blocked -t | awk '/^Number of entries:/ {print $4}'
+          args:
+            executable: /bin/bash
+          register: geo_block_after
+          changed_when: false
+          failed_when: (geo_block_after.stdout | int) < geo_block_min_entries
+          when: not ansible_check_mode
 
         - name: geo-block | Create weekly cron job
           ansible.builtin.cron:
