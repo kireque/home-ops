@@ -1,7 +1,0 @@
----
-name: custom/home-allowlist
-description: "Allow home ISP (KPN - AS1136)"
-whitelist:
-  reason: "home ISP (KPN)"
-  expression:
-    - evt.Overflow.Alert.Source.AsNumber == "1136"
