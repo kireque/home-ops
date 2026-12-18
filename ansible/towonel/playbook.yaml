@@ -402,6 +402,34 @@
                 cidr: "{{ github_meta.json.hooks }}"
           notify: Restart crowdsec
 
+        - name: crowdsec | Load the allowlists now
+          ansible.builtin.meta: flush_handlers
+
+        - name: crowdsec | Wait for LAPI after the restart
+          ansible.builtin.wait_for:
+            host: 127.0.0.1
+            port: 8088
+            timeout: 180
+
+        # Allowlists only stop new bans. Bans created before they were active
+        # live on in the CrowdSec DB and the bouncer's ipset, so remove those,
+        # and only those: decisions contained in an allowlisted range.
+        - name: crowdsec | Remove existing bans on allowlisted sources
+          ansible.builtin.command:
+            argv:
+              - docker
+              - exec
+              - crowdsec
+              - cscli
+              - decisions
+              - delete
+              - --range
+              - "{{ item }}"
+              - --contained
+          loop: "{{ github_meta.json.hooks + [home_ip.stdout ~ '/32', vps_ip.json.ip ~ '/32'] }}"
+          register: allowlist_unban
+          changed_when: (allowlist_unban.stdout ~ allowlist_unban.stderr) is not search('[^0-9]0 decision\(s\) deleted')
+
         - name: crowdsec | Render daily alert digest script
           ansible.builtin.template:
             src: crowdsec-daily-digest.sh.j2
