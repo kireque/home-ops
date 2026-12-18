@@ -30,11 +30,12 @@ services:
       - crowdsec-config:/etc/crowdsec
       - caddy-access-logs:/caddy-logs:ro
       - ./scenarios:/etc/crowdsec/scenarios/custom:ro
-      - ./whitelists:/etc/crowdsec/postoverflows/s01-whitelist/custom:ro
-      # Ansible renders self.yaml here with the VPS's own public IP (resolved
-      # online at deploy time) so it never lives in git. Stops the gatus
-      # health check — which hairpins off the public IP — from tripping the
-      # ASN scenarios.
+      # All allowlists are rendered here by Ansible (--tags crowdsec) so no IP
+      # lives in git:
+      # - self.yaml: the VPS's own public IP (the gatus check hairpins off it)
+      # - home.yaml: the home public IP (= the NSG's only SSH source)
+      # - github-hooks.yaml: GitHub webhook ranges from api.github.com/meta,
+      #   some on Azure, which custom/gafam-asn would otherwise ban
       - /opt/crowdsec/whitelists:/etc/crowdsec/postoverflows/s01-whitelist/managed:ro
       - ./acquis.d:/etc/crowdsec/acquis.d:ro
       - ./config/acquis.yaml:/etc/crowdsec/acquis.yaml:ro

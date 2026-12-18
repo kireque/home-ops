@@ -348,6 +348,60 @@
                   - "{{ vps_ip.json.ip }}"
           notify: Restart crowdsec
 
+        # The Azure NSG only admits SSH from the home IP, so the client address
+        # of this very SSH session is the home IP, wherever the controller is.
+        - name: crowdsec | Resolve the home IP from this SSH session
+          ansible.builtin.shell: echo "${SSH_CLIENT%% *}"
+          become: false
+          register: home_ip
+          changed_when: false
+          check_mode: false
+          failed_when: home_ip.stdout is not match('^\d{1,3}(\.\d{1,3}){3}$')
+
+        - name: crowdsec | Render home allowlist (keeps the home IP out of git)
+          ansible.builtin.copy:
+            dest: /opt/crowdsec/whitelists/home.yaml
+            owner: root
+            group: root
+            mode: "0644"
+            content: |
+              ---
+              name: custom/home-ip-allowlist
+              description: Allow the home public IP (the only source the NSG admits for SSH)
+              whitelist:
+                reason: home public IP
+                ip:
+                  - "{{ home_ip.stdout }}"
+          notify: Restart crowdsec
+
+        # GitHub sends webhooks partly from Azure ranges (AS8075), which
+        # custom/gafam-asn would ban after the first delivery. The ranges
+        # change over time, so fetch them on every run instead of pinning them.
+        - name: crowdsec | Fetch GitHub webhook source ranges
+          ansible.builtin.uri:
+            url: https://api.github.com/meta
+            return_content: true
+          register: github_meta
+          retries: 3
+          delay: 2
+          until: github_meta.status == 200 and (github_meta.json.hooks | default([]) | length) > 0
+
+        - name: crowdsec | Render GitHub webhook allowlist
+          ansible.builtin.copy:
+            dest: /opt/crowdsec/whitelists/github-hooks.yaml
+            owner: root
+            group: root
+            mode: "0644"
+            content: "{{ github_hooks_allowlist | to_nice_yaml(indent=2) }}"
+          vars:
+            github_hooks_allowlist:
+              name: custom/github-hooks-allowlist
+              description: GitHub webhook senders (api.github.com/meta "hooks")
+              whitelist:
+                reason: GitHub webhook sender
+                cidr: "{{ github_meta.json.hooks }}"
+          notify: Restart crowdsec
+
         - name: crowdsec | Render daily alert digest script
           ansible.builtin.template:
             src: crowdsec-daily-digest.sh.j2
