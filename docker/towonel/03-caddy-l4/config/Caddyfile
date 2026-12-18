@@ -75,7 +75,17 @@ hub.econline.nl {
 towonel-doco-cd.econline.nl {
 	log
 	log access_file
-	reverse_proxy doco-cd:8880
+
+	# Only GitHub's push webhook and the health check are public. The REST API
+	# (/v1/api/*) holds a full-access key and doco-cd mounts the Docker socket,
+	# so it stays internal: reach it via `ssh towonel` + `docker exec`.
+	@public path /v1/webhook /v1/webhook/* /v1/health
+	handle @public {
+		reverse_proxy doco-cd:8880
+	}
+	handle {
+		respond 403
+	}
 }
 
 towonel-status.econline.nl {
