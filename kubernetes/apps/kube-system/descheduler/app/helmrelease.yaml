@@ -55,6 +55,11 @@ spec:
                 nodeAffinityType:
                   - requiredDuringSchedulingIgnoredDuringExecution
             - name: RemovePodsViolatingNodeTaints
+              args:
+                # Cilium sets this briefly while its agent restarts (e.g. on
+                # upgrade); evicting for it drains the whole node for nothing
+                excludedTaints:
+                  - node.cilium.io/agent-not-ready
             - name: RemovePodsViolatingTopologySpreadConstraint
           plugins:
             balance:
