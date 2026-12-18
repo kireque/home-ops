@@ -112,11 +112,20 @@
             content: |
               PermitRootLogin no
               PasswordAuthentication no
+              KbdInteractiveAuthentication no
               MaxAuthTries 3
               LoginGraceTime 20
+              AllowUsers azureuser
+              X11Forwarding no
+              AllowTcpForwarding no
+              AllowAgentForwarding no
+              PermitTunnel no
             owner: root
             group: root
             mode: "0644"
+            # Reject a typo before it can lock us out: test the drop-in as a
+            # config of its own (directives and values are checked).
+            validate: /usr/sbin/sshd -t -f %s
           notify: Restart ssh.socket
 
     - name: firewall

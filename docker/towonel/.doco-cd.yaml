@@ -11,9 +11,8 @@ auto_discovery:
   depth: 1
   delete: true
 external_secrets:
-  # Adjust these op:// paths to match your own 1Password vault/item layout —
-  # these are placeholders, not real items. Pushover lines are only needed
-  # if you keep the alerting block in 04-gatus/config/config.yaml.
+  # Resolved by doco-cd through the 1Password service account (vault "vps")
+  # and injected into the stacks' compose interpolation at deploy time.
   GATUS_PUSHOVER_TOKEN: op://vps/pushover/gatus_token
   GATUS_PUSHOVER_KEY: op://vps/pushover/user_key
   GATUS_REMOTE_HEARTBEAT_TOKEN: op://vps/towonel/heartbeat_token
