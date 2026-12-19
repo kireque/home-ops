@@ -25,6 +25,7 @@ patches:
       group: helm.toolkit.fluxcd.io
       kind: HelmRelease
 resources:
+  - ./ciliumnetworkpolicy.yaml
   - ./helmrelease.yaml
   - ./kanidmoauth2client.yaml
   - ./ocirepository.yaml
