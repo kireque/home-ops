@@ -68,6 +68,30 @@ spec:
                 fileMaxSizeMb: 50
                 fileMaxBackups: 5
                 fileCompress: true
+              - name: envoy-external
+                fieldMask:
+                  - time
+                  - source.namespace
+                  - source.pod_name
+                  - source.labels
+                  - destination.namespace
+                  - destination.pod_name
+                  - destination.labels
+                  - IP
+                  - l4
+                  - verdict
+                  - drop_reason_desc
+                  - traffic_direction
+                  - is_reply
+                includeFilters:
+                  - source_pod:
+                      - "network/envoy-external"
+                  - destination_pod:
+                      - "network/envoy-external"
+                filePath: /var/run/cilium/hubble/envoy-external.log
+                fileMaxSizeMb: 50
+                fileMaxBackups: 5
+                fileCompress: true
       relay:
         enabled: true
         rollOutPods: true
