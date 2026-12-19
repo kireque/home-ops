@@ -30,6 +30,8 @@ spec:
       - name: PYTHONUNBUFFERED
         value: "1"
     path: /mcp
+    podLabels:
+      egress.policy.home.arpa/block-all: "true"
     podSecurityContext:
       runAsGroup: 10001
       runAsNonRoot: true

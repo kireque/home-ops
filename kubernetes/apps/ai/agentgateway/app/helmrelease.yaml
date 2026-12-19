@@ -11,6 +11,8 @@ spec:
   interval: 1h
   values:
     nameOverride: agentgateway
+    podLabels:
+      egress.policy.home.arpa/block-all: "true"
     # Static config from a read-only ConfigMap: no database, no Admin UI.
     mode: readonly
     replicaCount: 1

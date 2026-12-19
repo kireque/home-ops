@@ -28,6 +28,8 @@ spec:
       - name: MCP_TRANSPORT
         value: streamable-http
     path: /mcp
+    podLabels:
+      egress.policy.home.arpa/block-all: "true"
     podSecurityContext:
       runAsGroup: 1000
       runAsNonRoot: true

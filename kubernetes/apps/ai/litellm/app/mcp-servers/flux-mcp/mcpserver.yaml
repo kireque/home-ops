@@ -21,6 +21,8 @@ spec:
           fieldRef:
             fieldPath: metadata.namespace
     path: /mcp
+    podLabels:
+      egress.policy.home.arpa/block-all: "true"
     podSecurityContext:
       runAsGroup: 65532
       runAsNonRoot: true

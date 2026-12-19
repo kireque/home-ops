@@ -1,0 +1,27 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumclusterwidenetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: allow-internet-egress
+spec:
+  # Opt-in tier: DNS and the internet only. In-cluster targets need the pod's
+  # own CiliumNetworkPolicy.
+  endpointSelector:
+    matchLabels:
+      egress.policy.home.arpa/internet: "true"
+  egress:
+    # DNS through the Cilium proxy, so toFQDNs rules in the pod's own policy work
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEntities:
+        - world

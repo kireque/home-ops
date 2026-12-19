@@ -1,0 +1,25 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumclusterwidenetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: allow-default-egress
+spec:
+  # Pods without an egress tier label keep unrestricted egress. A pod that
+  # carries any tier label is left out, so its tier policy and its own
+  # CiliumNetworkPolicy decide; policies are unioned, so an allow-all here
+  # would otherwise void every egress allowlist.
+  endpointSelector:
+    matchExpressions:
+      - key: egress.policy.home.arpa/block-all
+        operator: DoesNotExist
+      - key: egress.policy.home.arpa/internet
+        operator: DoesNotExist
+      - key: egress.policy.home.arpa/kube-api
+        operator: DoesNotExist
+  egress:
+    - toEndpoints:
+        - {}
+    - toEntities:
+        - cluster
+        - world
