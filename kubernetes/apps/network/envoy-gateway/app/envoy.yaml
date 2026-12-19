@@ -145,9 +145,62 @@ spec:
     retryOn:
       triggers:
         - reset-before-request
-  targetSelectors:
+  # envoy-external has its own policy (same settings + rate limit); two
+  # gateway-level policies on one Gateway would conflict.
+  targetRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
+      name: envoy-internal
+  tcpKeepalive: {}
+  timeout:
+    http:
+      requestTimeout: 0s
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/backendtrafficpolicy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: envoy-external
+spec:
+  compressor:
+    - type: Zstd
+      zstd: {}
+    - type: Brotli
+      brotli: {}
+    - type: Gzip
+      gzip: {}
+  # Per-client-IP limit for everything public (hass, audiobookshelf, ...).
+  # Envoy keys on the real client IP: PROXY protocol from towonel for
+  # internet traffic, the peer address for LAN clients. Buckets are local to
+  # each Envoy pod, so the effective limit is this x the replica count (2).
+  # Generous on purpose: a Home Assistant page load is a few hundred
+  # requests; scanners and brute-force floods are far above this.
+  rateLimit:
+    local:
+      rules:
+        - clientSelectors:
+            - sourceCIDR:
+                type: Distinct
+                value: 0.0.0.0/0
+          limit:
+            requests: 600
+            unit: Minute
+        - clientSelectors:
+            - sourceCIDR:
+                type: Distinct
+                value: ::/0
+          limit:
+            requests: 600
+            unit: Minute
+  retry:
+    numRetries: 2
+    retryOn:
+      triggers:
+        - reset-before-request
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-external
   tcpKeepalive: {}
   timeout:
     http:
