@@ -15,6 +15,19 @@ services:
     # 443 only: port 80 is closed at the Azure NSG (ACME uses TLS-ALPN-01).
     ports:
       - "443:443"
+    healthcheck:
+      # Caddy's admin API (127.0.0.1:2019 inside the container) answers only
+      # once the config is loaded and the app is running.
+      test:
+        - CMD
+        - wget
+        - -q
+        - --spider
+        - http://127.0.0.1:2019/config/
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile

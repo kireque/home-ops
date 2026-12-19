@@ -54,18 +54,20 @@
 			roll_keep 5
 		}
 		format json
+		# Access logs only. Without a filter this logger receives every log
+		# Caddy emits, so each request landed here twice (once per site `log`
+		# directive) plus TLS/runtime noise that crowdsec can't parse.
+		include http.log.access
 	}
 }
 
 hub.econline.nl {
 	log
-	log access_file
 	reverse_proxy towonel-hub:8443
 }
 
 towonel-doco-cd.econline.nl {
 	log
-	log access_file
 
 	# Only GitHub's push webhook and the health check are public. The REST API
 	# (/v1/api/*) holds a full-access key and doco-cd mounts the Docker socket,
@@ -81,6 +83,5 @@ towonel-doco-cd.econline.nl {
 
 towonel-status.econline.nl {
 	log
-	log access_file
 	reverse_proxy gatus:8080
 }
