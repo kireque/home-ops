@@ -1,0 +1,49 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: sabnzbd
+spec:
+  # app.kubernetes.io/controller keeps CronJob and hook Job pods of the same
+  # release out of this policy
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/controller: sabnzbd
+      app.kubernetes.io/name: sabnzbd
+  # Only the UI route and the apps that queue downloads may connect.
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            gateway.networking.k8s.io/gateway-name: envoy-internal
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: downloads
+            app.kubernetes.io/controller: sonarr
+            app.kubernetes.io/name: sonarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: downloads
+            app.kubernetes.io/controller: radarr
+            app.kubernetes.io/name: radarr
+        # Listenarr and its setup Job
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: downloads
+            app.kubernetes.io/name: listenarr
+        # Bindery and its setup Job
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: downloads
+            app.kubernetes.io/name: bindery
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: downloads
+            app.kubernetes.io/name: shelfmark
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+    # With DSR and host-only socket LB, a same-node ClusterIP backend's replies
+    # arrive already reverse-NATed to the service IP, miss conntrack and hit
+    # ingress policy. Admit the egress targets below so their replies get in.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns

@@ -33,5 +33,6 @@ patches:
       group: helm.toolkit.fluxcd.io
       kind: HelmRelease
 resources:
+  - ./ciliumnetworkpolicy.yaml
   - ./helmrelease.yaml
   - ./ocirepository.yaml
