@@ -44,30 +44,6 @@ spec:
           enabled: true
           config:
             content:
-              - name: downloads
-                fieldMask:
-                  - time
-                  - source.namespace
-                  - source.pod_name
-                  - source.labels
-                  - destination.namespace
-                  - destination.pod_name
-                  - destination.labels
-                  - IP
-                  - l4
-                  - verdict
-                  - drop_reason_desc
-                  - traffic_direction
-                  - is_reply
-                includeFilters:
-                  - source_pod:
-                      - "downloads/"
-                  - destination_pod:
-                      - "downloads/"
-                filePath: /var/run/cilium/hubble/downloads.log
-                fileMaxSizeMb: 50
-                fileMaxBackups: 5
-                fileCompress: true
               - name: envoy-external
                 fieldMask:
                   - time
