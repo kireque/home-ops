@@ -1,0 +1,57 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kubevirt.io/virtualmachine_v1.json
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: windows
+spec:
+  dataVolumeTemplates:
+    - metadata:
+        name: windows-root
+      spec:
+        source:
+          blank: {}
+        storage:
+          resources:
+            requests:
+              storage: 128Gi
+          storageClassName: openebs-hostpath
+  preference:
+    kind: VirtualMachineClusterPreference
+    name: windows.11.virtio
+  runStrategy: Always
+  template:
+    metadata:
+      labels:
+        kubevirt.io/domain: windows
+    spec:
+      domain:
+        cpu:
+          cores: 6
+          # Disks are node-local, so the VM never migrates: pass the host CPU through
+          model: host-passthrough
+        devices:
+          disks:
+            - name: root
+              bootOrder: 1
+              dedicatedIOThread: true
+              disk:
+                bus: virtio
+          interfaces:
+            - name: default
+              # Cilium netkit pod interfaces have no MAC: set one explicitly
+              macAddress: "02:00:00:00:01:01"
+              masquerade: {}
+        ioThreadsPolicy: shared
+        memory:
+          guest: 8Gi
+      hostname: windows
+      networks:
+        - name: default
+          pod: {}
+      # The preference allows 1h; keep node drains reasonable
+      terminationGracePeriodSeconds: 300
+      volumes:
+        - name: root
+          dataVolume:
+            name: windows-root

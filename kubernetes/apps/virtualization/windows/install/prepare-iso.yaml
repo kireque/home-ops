@@ -1,0 +1,110 @@
+---
+# One-off, applied by hand (not reconciled by Flux): fills the PVC that the
+# windows VM boots its installer from.
+#
+# Microsoft's Windows 11 ISO links expire after 24h, and in EFI mode the ISO
+# waits for "Press any key to boot from CD or DVD", which stalls an unattended
+# install. This Job gets the ISO and swaps the El Torito EFI boot image
+# (efisys.bin) for the no-prompt one that ships on the same ISO, in place.
+# The ISO must be English (United States): the answer file uses en-US.
+#
+# Either download it (Microsoft link, from microsoft.com/software-download/windows11):
+#   kubectl -n virtualization create secret generic windows-iso-url --from-literal=url='<link>'
+#   kubectl apply -f kubernetes/apps/virtualization/windows/install/prepare-iso.yaml
+#   kubectl -n virtualization delete secret windows-iso-url   # when done
+#
+# or, without the Secret, upload a local copy (e.g. from the NAS share):
+#   kubectl apply -f kubernetes/apps/virtualization/windows/install/prepare-iso.yaml
+#   kubectl -n virtualization exec -i job/windows-install-iso -- \
+#     sh -c 'cat > /iso/win.iso && touch /iso/.uploaded' < Win11_x64.iso
+#
+#   kubectl -n virtualization logs -f job/windows-install-iso
+#
+# Once Windows is installed: remove the install-iso disk from the VM, then
+# delete the Job and the windows-install-iso PVC.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: windows-install-iso
+  namespace: virtualization
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 12Gi
+  storageClassName: openebs-hostpath
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: windows-install-iso
+  namespace: virtualization
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: prepare
+          image: mirror.gcr.io/alpine:latest
+          env:
+            - name: ISO_URL
+              valueFrom:
+                secretKeyRef:
+                  name: windows-iso-url
+                  key: url
+                  optional: true
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              apk add --no-cache 7zip curl xorriso >/dev/null
+              cd /iso
+              if [ -f disk.img ]; then echo "disk.img already present, nothing to do"; exit 0; fi
+
+              if [ -f win.iso ]; then
+                echo "Reusing win.iso already in the volume"
+              elif [ -n "${ISO_URL:-}" ]; then
+                echo "Downloading ISO"
+                curl -fL --retry 3 -sS -o win.iso "$ISO_URL"
+              else
+                echo "No windows-iso-url Secret: waiting for /iso/win.iso to be uploaded"
+                until [ -f .uploaded ]; do sleep 5; done
+                rm -f .uploaded
+              fi
+              ls -l win.iso
+
+              # Windows ISOs keep their files in UDF only (the ISO9660 tree holds
+              # just README.TXT), so extract with 7z; xorriso reads El Torito
+              7z e -y -o/tmp /iso/win.iso efi/microsoft/boot/efisys.bin efi/microsoft/boot/efisys_noprompt.bin >/dev/null
+              mv /tmp/efisys.bin /tmp/prompt.bin
+              mv /tmp/efisys_noprompt.bin /tmp/noprompt.bin
+              size=$(stat -c %s /tmp/prompt.bin)
+              [ "$size" -eq "$(stat -c %s /tmp/noprompt.bin)" ] || { echo "efisys sizes differ"; exit 1; }
+              [ $((size % 2048)) -eq 0 ] || { echo "efisys size not a multiple of 2048"; exit 1; }
+              blocks=$((size / 2048))
+
+              # Find the EFI boot image's LBA: try each number on the UEFI line of
+              # the El Torito report, and accept the one whose bytes are efisys.bin
+              xorriso -indev win.iso -report_el_torito plain 2>/dev/null | tee /tmp/eltorito.txt
+              lba=""
+              for n in $(grep -i "uefi" /tmp/eltorito.txt | grep -o '[0-9]\+'); do
+                dd if=win.iso bs=2048 skip="$n" count="$blocks" 2>/dev/null | cmp -s - /tmp/prompt.bin && { lba=$n; break; }
+              done
+              [ -n "$lba" ] || { echo "EFI boot image matching efisys.bin not found"; exit 1; }
+              echo "EFI boot image at LBA $lba ($blocks blocks): writing efisys_noprompt.bin"
+              dd if=/tmp/noprompt.bin of=win.iso bs=2048 seek="$lba" count="$blocks" conv=notrunc 2>/dev/null
+              dd if=win.iso bs=2048 skip="$lba" count="$blocks" 2>/dev/null | cmp - /tmp/noprompt.bin
+
+              chown 107:107 win.iso && chmod 0644 win.iso
+              mv win.iso disk.img
+              echo "Done"
+          volumeMounts:
+            - name: iso
+              mountPath: /iso
+      volumes:
+        - name: iso
+          persistentVolumeClaim:
+            claimName: windows-install-iso

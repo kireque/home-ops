@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kubevirt.io/kubevirt_v1.json
+apiVersion: kubevirt.io/v1
+kind: KubeVirt
+metadata:
+  name: kubevirt
+spec:
+  certificateRotateStrategy: {}
+  configuration:
+    developerConfiguration:
+      featureGates: []
+    vmRolloutStrategy: LiveUpdate
+    # Persistent TPM and EFI variables (needed by Windows 11) are stored here
+    vmStateStorageClass: openebs-hostpath
+  customizeComponents: {}
+  imagePullPolicy: IfNotPresent
+  monitorAccount: kube-prometheus-stack-prometheus
+  monitorNamespace: observability
+  serviceMonitorNamespace: kubevirt
+  # VM disks live on node-local storage (openebs-hostpath), so VMs cannot
+  # live-migrate: restart them onto the new launcher after a KubeVirt update
+  workloadUpdateStrategy:
+    workloadUpdateMethods:
+      - Evict

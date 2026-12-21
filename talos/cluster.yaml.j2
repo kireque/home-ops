@@ -218,6 +218,14 @@ serviceSubnets:
 apiVersion: v1alpha1
 kind: KubePrismConfig
 port: 7445
+---
+# openebs-hostpath volumes live here. A user volume is propagated read-write into
+# the kubelet container (a plain /var/mnt directory is read-only there), which
+# subPath mounts need, e.g. KubeVirt's persistent TPM/EFI state.
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: openebs-hostpath
+volumeType: directory
 {# ---
 apiVersion: v1alpha1
 kind: UserVolumeConfig

@@ -1,0 +1,23 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/master-standalone-strict/service-v1.json
+apiVersion: v1
+kind: Service
+metadata:
+  name: windows-rdp
+  annotations:
+    external-dns.kubernetes.io/hostname: windows.econline.nl
+    lbipam.cilium.io/ips: 10.1.1.136
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  ports:
+    - name: rdp-tcp
+      port: 3389
+      protocol: TCP
+      targetPort: 3389
+    - name: rdp-udp
+      port: 3389
+      protocol: UDP
+      targetPort: 3389
+  selector:
+    kubevirt.io/domain: windows
