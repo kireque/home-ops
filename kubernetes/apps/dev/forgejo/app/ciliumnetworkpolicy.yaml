@@ -10,11 +10,13 @@ spec:
       app.kubernetes.io/instance: forgejo
       app.kubernetes.io/name: forgejo
   ingress:
-    # Web traffic arrives through Anubis; pods of the dev namespace (a future
-    # runner) talk to it directly
+    # Web traffic arrives through Anubis (dev); the runner and its job pods
+    # talk to the API directly
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: dev
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: forgejo-runner
       toPorts:
         - ports:
             - port: "3000"

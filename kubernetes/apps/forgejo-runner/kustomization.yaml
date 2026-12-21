@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Workflow jobs run here, not in dev: a job pod can mount any Secret in its own
+# namespace, so nothing but the runner's registration may live here
+namespace: forgejo-runner
+
+components:
+  - ../../components/alerts
+  - ../../components/namespace
+
+resources:
+  - ./forgejo-runner/ks.yaml

@@ -1,0 +1,23 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: forgejo-runner
+spec:
+  # No postBuild.substitute here: the runner config contains ${ENV_ID}, which
+  # the k8s plugin fills in per job
+  targetNamespace: forgejo-runner
+  path: ./kubernetes/apps/forgejo-runner/forgejo-runner/app
+  interval: 1h
+  prune: true
+  wait: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  dependsOn:
+    - name: forgejo
+      namespace: dev
+    - name: openebs
+      namespace: openebs-system
