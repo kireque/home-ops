@@ -34,17 +34,32 @@ spec:
       audiobookshelf:
         annotations:
           reloader.stakater.com/auto: "true"
-        containers:
-          app:
+        initContainers:
+          # v3's Next client rewrites its base path and writes its cache under .next at
+          # startup, so it needs a writable copy next to the read-only root filesystem
+          client:
             image: &image
               repository: ghcr.io/advplyr/audiobookshelf
               tag: 3.0.0@sha256:fa87af8f53744247b52ccefbfa7a99e825eb561acad2012e41fe562387db97ef
+            command:
+              - cp
+              - -a
+              - /app/client-react/.
+              - /client-react/
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: {drop: ["ALL"]}
+        containers:
+          app:
+            image: *image
             env:
               AUDIOBOOKSHELF_GID: 1000
               AUDIOBOOKSHELF_UID: 1000
               CONFIG_PATH: /config
               METADATA_PATH: /config/metadata
               PORT: &port 80
+              REACT_CLIENT_PATH: /client-react
             probes:
               liveness:
                 enabled: true
@@ -67,10 +82,7 @@ spec:
                 spec:
                   failureThreshold: 30
                   periodSeconds: 10
-            securityContext: &securityContext
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities: {drop: ["ALL"]}
+            securityContext: *securityContext
             resources:
               requests:
                 cpu: 50m
@@ -135,6 +147,14 @@ spec:
           - name: envoy-external
             namespace: network
     persistence:
+      client:
+        type: emptyDir
+        advancedMounts:
+          audiobookshelf:
+            client:
+              - path: /client-react
+            app:
+              - path: /client-react
       config:
         existingClaim: "{{ .Release.Name }}"
         advancedMounts:
