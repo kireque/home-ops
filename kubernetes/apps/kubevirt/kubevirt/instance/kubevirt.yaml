@@ -10,6 +10,8 @@ spec:
     developerConfiguration:
       featureGates: []
     vmRolloutStrategy: LiveUpdate
+    # Persistent TPM and EFI variables (needed by Windows 11) are stored here
+    vmStateStorageClass: openebs-hostpath
   customizeComponents: {}
   imagePullPolicy: IfNotPresent
   monitorAccount: kube-prometheus-stack-prometheus
