@@ -27,32 +27,22 @@ spec:
     spec:
       domain:
         cpu:
-          cores: 4
+          cores: 6
           # Disks are node-local, so the VM never migrates: pass the host CPU through
           model: host-passthrough
         devices:
           disks:
             - name: root
               bootOrder: 1
+              dedicatedIOThread: true
               disk:
                 bus: virtio
-            # --- Install media: remove these three (and their volumes) once
-            # --- Windows is installed
-            - name: install-iso
-              bootOrder: 2
-              cdrom:
-                bus: sata
-            - name: virtio-drivers
-              cdrom:
-                bus: sata
-            - name: sysprep
-              cdrom:
-                bus: sata
           interfaces:
             - name: default
               # Cilium netkit pod interfaces have no MAC: set one explicitly
               macAddress: "02:00:00:00:01:01"
               masquerade: {}
+        ioThreadsPolicy: shared
         memory:
           guest: 8Gi
       hostname: windows
@@ -65,17 +55,3 @@ spec:
         - name: root
           dataVolume:
             name: windows-root
-        # Windows 11 ISO with the no-prompt EFI boot image, prepared once by hand
-        # (Microsoft's download links expire after 24h, so it is not in git)
-        - name: install-iso
-          # Not readOnly: KubeVirt chowns disk.img to qemu (107) on start; a
-          # cdrom is read-only to the guest anyway
-          persistentVolumeClaim:
-            claimName: windows-install-iso
-        - name: virtio-drivers
-          containerDisk:
-            image: quay.io/kubevirt/virtio-container-disk:v1.10.0@sha256:5a5ba4aca319c670c803c47475a1350bdea7db7613f0602cf3cfd58fe3e53870
-        - name: sysprep
-          sysprep:
-            secret:
-              name: windows-sysprep
