@@ -1,0 +1,27 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./backendtrafficpolicy.yaml
+  - ./ciliumnetworkpolicy.yaml
+  - ./externalsecret.yaml
+  - ./helmrelease.yaml
+  - ./httproute.yaml
+  - ./kanidm.yaml
+  - ./ocirepository.yaml
+# First creation only: the backup bucket is still empty, so the cnpg/pg18
+# component's recovery bootstrap has nothing to restore. Lives here, not in
+# ks.yaml, because cluster-apps replaces every child's spec.patches. Drop it
+# once the first base backup exists.
+patches:
+  - target:
+      group: postgresql.cnpg.io
+      kind: Cluster
+    patch: |-
+      - op: replace
+        path: /spec/bootstrap
+        value:
+          initdb:
+            database: forgejo
+            owner: forgejo

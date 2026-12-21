@@ -1,0 +1,156 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: ${APP}-valkey
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: ${APP}-valkey
+  interval: 1h
+  values:
+    controllers:
+      valkey:
+        containers:
+          server:
+            args:
+              - --bind
+              - 0.0.0.0
+              - --protected-mode
+              - "no"
+              - --dir
+              - /data
+              - --dbfilename
+              - dump.rdb
+              - --save
+              - "300 1"
+              - --appendonly
+              - "no"
+              - --maxmemory
+              - ${VALKEY_MAXMEMORY:=512mb}
+              # Queues must never lose entries to eviction
+              - --maxmemory-policy
+              - noeviction
+            image:
+              repository: docker.io/valkey/valkey
+              tag: 9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
+            probes:
+              liveness:
+                custom: true
+                enabled: true
+                spec:
+                  exec: &ping
+                    command:
+                      - /bin/sh
+                      - -ec
+                      - test "$(valkey-cli -h 127.0.0.1 ping)" = PONG
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+              readiness:
+                custom: true
+                enabled: true
+                spec:
+                  exec: *ping
+                  periodSeconds: 5
+                  timeoutSeconds: 2
+              startup:
+                custom: true
+                enabled: true
+                spec:
+                  exec: *ping
+                  failureThreshold: 60
+                  periodSeconds: 5
+                  timeoutSeconds: 2
+            resources:
+              requests:
+                cpu: 25m
+                memory: 128Mi
+              limits:
+                memory: 768Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: {drop: ["ALL"]}
+              readOnlyRootFilesystem: true
+          exporter:
+            env:
+              REDIS_ADDR: redis://127.0.0.1:6379
+            image:
+              repository: docker.io/oliver006/redis_exporter
+              tag: v1.100.0@sha256:726d1dfe7f19aba7118541081a4991e367f6e6fda012756ab3cea3a3a9852ea9
+            resources:
+              requests:
+                cpu: 5m
+                memory: 16Mi
+              limits:
+                memory: 64Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: {drop: ["ALL"]}
+              readOnlyRootFilesystem: true
+        pod:
+          automountServiceAccountToken: false
+        strategy: Recreate
+    defaultPodOptions:
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 999
+        seccompProfile:
+          type: RuntimeDefault
+    networkpolicies:
+      valkey:
+        endpointSelector:
+          matchLabels:
+            app.kubernetes.io/controller: valkey
+            app.kubernetes.io/name: ${APP}-valkey
+        # Only pods of the same namespace may connect; Prometheus scrapes the exporter
+        ingress:
+          - fromEndpoints:
+              - {}
+            toPorts:
+              - ports:
+                  - port: "6379"
+                    protocol: TCP
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: observability
+                  app.kubernetes.io/name: prometheus
+            toPorts:
+              - ports:
+                  - port: "9121"
+                    protocol: TCP
+        type: cilium
+    persistence:
+      data:
+        accessMode: ReadWriteOnce
+        advancedMounts:
+          valkey:
+            server:
+              - path: /data
+        forceRename: ${APP}-valkey
+        size: 1Gi
+        storageClass: ${VALKEY_STORAGECLASS:=ceph-block}
+        type: persistentVolumeClaim
+      tmp:
+        globalMounts:
+          - path: /tmp
+        type: emptyDir
+    service:
+      valkey:
+        controller: valkey
+        forceRename: ${APP}-valkey
+        ports:
+          metrics:
+            port: 9121
+          redis:
+            port: 6379
+    serviceMonitor:
+      valkey:
+        endpoints:
+          - interval: 30s
+            port: metrics
+        service:
+          identifier: valkey

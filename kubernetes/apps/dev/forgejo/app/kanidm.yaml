@@ -1,0 +1,61 @@
+---
+# TODO: add schema
+# Forgejo maps forgejo-admins to site admins on every sign-in (gitea.oauth adminGroup)
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmGroup
+metadata:
+  name: forgejo-admins
+spec:
+  kanidmRef:
+    name: sso
+    namespace: security
+  members:
+    - erik
+---
+# TODO: add schema
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmGroup
+metadata:
+  name: forgejo-users
+spec:
+  kanidmRef:
+    name: sso
+    namespace: security
+  members: []
+---
+# TODO: add schema
+# Only members of the two groups get a token. kaniop writes the credentials to
+# forgejo-kanidm-oauth2-credentials (key/secret, the names gitea.oauth expects).
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmOAuth2Client
+metadata:
+  name: forgejo
+spec:
+  disableConsentPrompt: true
+  displayname: Forgejo
+  kanidmRef:
+    name: sso
+    namespace: security
+  origin: https://git.econline.nl/
+  preferShortUsername: true
+  redirectUrl:
+    - https://git.econline.nl/user/oauth2/kanidm/callback
+  scopeMap:
+    - group: forgejo-admins@idm.econline.nl
+      scopes:
+        - email
+        - groups
+        - openid
+        - profile
+    - group: forgejo-users@idm.econline.nl
+      scopes:
+        - email
+        - groups
+        - openid
+        - profile
+  secretKeyAliases:
+    clientId:
+      - key
+    clientSecret:
+      - secret
+  strictRedirectUrl: true
