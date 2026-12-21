@@ -40,5 +40,16 @@
       ],
       datasourceTemplate: "docker",
     },
+    {
+      customType: "regex",
+      description: "GitHub release asset URLs in kustomization resources (e.g. KubeVirt/CDI operator manifests)",
+      managerFilePatterns: [
+        "/(^|/)kustomization\\.yaml$/",
+      ],
+      matchStrings: [
+        "https://github\\.com/(?<depName>[^/\\s]+/[^/\\s]+)/releases/download/(?<currentValue>[^/\\s]+)/",
+      ],
+      datasourceTemplate: "github-releases",
+    },
   ],
 }

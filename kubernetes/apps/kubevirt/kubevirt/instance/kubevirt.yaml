@@ -1,0 +1,20 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kubevirt.io/kubevirt_v1.json
+apiVersion: kubevirt.io/v1
+kind: KubeVirt
+metadata:
+  name: kubevirt
+spec:
+  certificateRotateStrategy: {}
+  configuration:
+    developerConfiguration:
+      featureGates: []
+    vmRolloutStrategy: LiveUpdate
+  customizeComponents: {}
+  imagePullPolicy: IfNotPresent
+  monitorAccount: kube-prometheus-stack-prometheus
+  monitorNamespace: observability
+  serviceMonitorNamespace: kubevirt
+  workloadUpdateStrategy:
+    workloadUpdateMethods:
+      - LiveMigrate

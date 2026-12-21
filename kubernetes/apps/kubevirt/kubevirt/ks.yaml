@@ -1,0 +1,52 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app kubevirt
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  targetNamespace: kubevirt
+  path: ./kubernetes/apps/kubevirt/kubevirt/app
+  interval: 1h
+  timeout: 5m
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app kubevirt-instance
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  targetNamespace: kubevirt
+  path: ./kubernetes/apps/kubevirt/kubevirt/instance
+  interval: 1h
+  timeout: 15m
+  prune: true
+  wait: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  dependsOn:
+    - name: kubevirt
+  healthChecks:
+    - apiVersion: kubevirt.io/v1
+      kind: KubeVirt
+      name: kubevirt
+      namespace: kubevirt
+  healthCheckExprs:
+    - apiVersion: kubevirt.io/v1
+      kind: KubeVirt
+      failed: status.conditions.exists(c, c.type == 'Degraded' && c.status == 'True')
+      current: status.conditions.exists(c, c.type == 'Available' && c.status == 'True')
