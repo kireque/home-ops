@@ -8,7 +8,7 @@ spec:
   config:
     featureGates:
       - HonorWaitForFirstConsumer
-    scratchSpaceStorageClass: ceph-block
+    scratchSpaceStorageClass: openebs-hostpath
   imagePullPolicy: IfNotPresent
   infra:
     nodeSelector:

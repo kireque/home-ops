@@ -40,8 +40,8 @@ spec:
     namespace: flux-system
   dependsOn:
     - name: cdi
-    - name: rook-ceph-cluster
-      namespace: rook-ceph
+    - name: openebs
+      namespace: openebs-system
   healthChecks:
     - apiVersion: cdi.kubevirt.io/v1beta1
       kind: CDI
