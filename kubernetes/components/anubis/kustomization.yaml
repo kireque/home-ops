@@ -1,0 +1,11 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/component.json
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# Anubis proof-of-work proxy in front of ${APP}, as ${APP}-anubis:8080.
+# Point the app's HTTPRoute at it; ANUBIS_TARGET is the app's own Service URL.
+# The signing key comes from the 1Password item "anubis" (field
+# ed25519_private_key_hex), shared by every app, so a pass stays valid across them.
+resources:
+  - ./helmrelease.yaml
+  - ./ocirepository.yaml

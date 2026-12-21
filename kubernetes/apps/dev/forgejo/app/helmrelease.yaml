@@ -1,0 +1,148 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: forgejo
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: forgejo
+  interval: 1h
+  values:
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      capabilities: {drop: ["ALL"]}
+      readOnlyRootFilesystem: true
+      runAsGroup: 1000
+      runAsNonRoot: true
+      runAsUser: 1000
+    deployment:
+      annotations:
+        reloader.stakater.com/auto: "true"
+      # Part of the Deployment selector, so it can't be changed in place later
+      labels:
+        egress.policy.home.arpa/internet: "true"
+    extraContainerVolumeMounts:
+      - mountPath: /data/signing
+        name: signing-key
+        readOnly: true
+    extraInitVolumeMounts:
+      - mountPath: /data/signing
+        name: signing-key
+        readOnly: true
+    extraVolumes:
+      - name: signing-key
+        secret:
+          defaultMode: 0400
+          secretName: forgejo-signing-key
+    gitea:
+      additionalConfigFromEnvs:
+        # The chart writes gitea.config.database into app.ini as is, so the CNPG
+        # password goes in through environment-to-ini instead
+        - name: FORGEJO__DATABASE__PASSWD
+          valueFrom:
+            secretKeyRef:
+              key: password
+              name: forgejo-postgres-app
+      admin:
+        username: ""
+      config:
+        cache:
+          ADAPTER: redis
+          ENABLED: true
+          HOST: &valkey redis://forgejo-valkey:6379?pool_size=100&idle_timeout=180s
+        cron.archive_cleanup:
+          ENABLED: true
+          OLDER_THAN: 2h
+          RUN_AT_START: true
+          SCHEDULE: "@every 1h"
+        database:
+          DB_TYPE: postgres
+          HOST: forgejo-postgres-rw.dev.svc.cluster.local:5432
+          NAME: forgejo
+          SSL_MODE: require
+          USER: forgejo
+        indexer:
+          ISSUE_INDEXER_TYPE: bleve
+          REPO_INDEXER_ENABLED: true
+        lfs:
+          PATH: /data/git/lfs
+        mailer:
+          ENABLED: false
+        openid:
+          ENABLE_OPENID_SIGNIN: false
+          ENABLE_OPENID_SIGNUP: false
+        queue:
+          CONN_STR: *valkey
+          TYPE: redis
+        repository:
+          DEFAULT_REPO_UNITS: repo.code,repo.releases,repo.issues,repo.pulls,repo.actions
+          DISABLED_REPO_UNITS: repo.ext_wiki,repo.ext_issues
+          ROOT: /data/git/repositories
+        repository.pull-request:
+          DEFAULT_MERGE_STYLE: squash
+        repository.signing:
+          CRUD_ACTIONS: pubkey, parentsigned
+          FORMAT: ssh
+          INITIAL_COMMIT: pubkey
+          MERGES: pubkey
+          SIGNING_EMAIL: noreply@git.econline.nl
+          SIGNING_KEY: /data/signing/ed25519.pub
+          SIGNING_NAME: git.econline.nl
+          WIKI: never
+        security:
+          LOGIN_REMEMBER_DAYS: 14
+          # Pod CIDR: Anubis and Envoy pass the client address on
+          REVERSE_PROXY_TRUSTED_PROXIES: 10.42.0.0/16
+        server:
+          APP_DATA_PATH: /data/gitea
+          ROOT_URL: https://git.econline.nl
+          SSH_DOMAIN: git.econline.nl
+          SSH_PORT: &sshPort 22
+          SSH_SERVER_HOST_KEYS: ssh/ssh_host_ed25519_key
+          SSH_SERVER_USE_PROXY_PROTOCOL: true
+        service:
+          ALLOW_ONLY_EXTERNAL_REGISTRATION: true
+          DEFAULT_ENABLE_TIMETRACKING: false
+          ENABLE_INTERNAL_SIGNIN: false
+          ENABLE_PASSWORD_SIGNIN_FORM: false
+          SHOW_REGISTRATION_BUTTON: false
+        service.explore:
+          DISABLE_ORGANIZATIONS_PAGE: true
+          DISABLE_USERS_PAGE: true
+          REQUIRE_SIGNIN_VIEW: false
+        session:
+          PROVIDER: redis
+          PROVIDER_CONFIG: *valkey
+          SESSION_LIFE_TIME: "1209600"
+        webhook:
+          ALLOWED_HOST_LIST: "*"
+      oauth:
+        - name: kanidm
+          adminGroup: forgejo-admins@idm.econline.nl
+          autoDiscoverUrl: https://idm.econline.nl/oauth2/openid/forgejo/.well-known/openid-configuration
+          existingSecret: forgejo-kanidm-oauth2-credentials
+          groupClaimName: groups
+          provider: openidConnect
+          scopes: email groups openid profile
+    httpRoute:
+      enabled: false
+    image:
+      digest: sha256:c983feb402213102f5e07dc75df515722ec6f43dc4bef2416cee34d49a699cf7
+      registry: code.forgejo.org
+      repository: forgejo/forgejo
+      rootless: true
+      tag: 17.0.4-rootless
+    persistence:
+      claimName: forgejo
+      create: false
+    service:
+      ssh:
+        port: *sshPort
+    tcpRoute:
+      enabled: true
+      parentRefs:
+        - name: envoy-internal
+          namespace: network
+          sectionName: ssh

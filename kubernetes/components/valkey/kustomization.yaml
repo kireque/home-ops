@@ -1,0 +1,10 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/component.json
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# A single Valkey instance for one app, as ${APP}-valkey:6379 (cache, queues,
+# sessions). Snapshots to a small PVC so a restart keeps queued work; not
+# backed up, the contents are rebuildable.
+resources:
+  - ./helmrelease.yaml
+  - ./ocirepository.yaml
