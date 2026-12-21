@@ -16,6 +16,11 @@ spec:
   values:
     cleanPrometheusOperatorObjectNames: true
     defaultRules:
+      disabled:
+        # Replaced by client-cert-rules below: Talos' own short-lived admin client
+        # certificate (<30m) trips the default quantile-based rule whenever Talos
+        # talks to the API server (every minute since KubeVirt's node heartbeats).
+        KubeClientCertificateExpiration: true
       rules:
         # Recording/burn-rate rules are too expensive to evaluate in time on this cluster
         # (context deadline exceeded), which also breaks the SLO alerts that consume them.
@@ -82,6 +87,9 @@ spec:
       fullnameOverride: node-exporter
     kube-state-metrics:
       fullnameOverride: kube-state-metrics
+      # KubeVirtNoAvailableNodesToRunVMs reads this label via kube_node_labels
+      metricLabelsAllowlist:
+        - nodes=[kubevirt.io/schedulable]
     grafana:
       enabled: false
       forceDeployDashboards: true
@@ -91,6 +99,29 @@ spec:
         matchLabels:
           dashboards: grafana
     additionalPrometheusRulesMap:
+      client-cert-rules:
+        groups:
+          - name: client-certificates
+            rules:
+              # Same as the default KubeClientCertificateExpiration, but counts only
+              # certificates with more than 30m left (the lowest histogram bucket),
+              # which is where Talos' short-lived internal certificate always lands.
+              - alert: KubeClientCertificateExpiration
+                annotations:
+                  description: A client certificate used to authenticate to {{ $labels.instance }} expires in less than 7 days.
+                  summary: Client certificate is about to expire.
+                expr: (sum by (cluster, instance) (rate(apiserver_client_certificate_expiration_seconds_bucket{job="apiserver",le="604800.0"}[5m])) - sum by (cluster, instance) (rate(apiserver_client_certificate_expiration_seconds_bucket{job="apiserver",le="1800.0"}[5m]))) > 0
+                for: 5m
+                labels:
+                  severity: warning
+              - alert: KubeClientCertificateExpiration
+                annotations:
+                  description: A client certificate used to authenticate to {{ $labels.instance }} expires in less than 24 hours.
+                  summary: Client certificate is about to expire.
+                expr: (sum by (cluster, instance) (rate(apiserver_client_certificate_expiration_seconds_bucket{job="apiserver",le="86400.0"}[5m])) - sum by (cluster, instance) (rate(apiserver_client_certificate_expiration_seconds_bucket{job="apiserver",le="1800.0"}[5m]))) > 0
+                for: 5m
+                labels:
+                  severity: critical
       dockerhub-rules:
         groups:
           - name: dockerhub
