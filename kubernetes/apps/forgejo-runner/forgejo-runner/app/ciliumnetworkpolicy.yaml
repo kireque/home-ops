@@ -1,0 +1,42 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: forgejo-runner-job
+spec:
+  # Workflow job pods (labels set in runner.yaml plugins.k8s.options.labels).
+  # DNS and the internet come from the internet egress tier; nothing else in
+  # the cluster is reachable, including the Kubernetes API.
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: forgejo-runner-job
+  egress:
+    # Forgejo API (job tokens, artifacts)
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dev
+            app.kubernetes.io/name: forgejo
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+    # git.econline.nl (checkout, actions from Forgejo) through envoy-internal
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            gateway.networking.k8s.io/gateway-name: envoy-internal
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+    # Action cache and its proxy on the runner pod
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: forgejo-runner
+      toPorts:
+        - ports:
+            - port: "8088"
+              protocol: TCP
+            - port: "8089"
+              protocol: TCP
