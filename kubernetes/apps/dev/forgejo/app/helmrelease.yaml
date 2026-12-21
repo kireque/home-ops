@@ -70,6 +70,14 @@ spec:
           PATH: /data/git/lfs
         mailer:
           ENABLED: false
+        # Kanidm users get an account on first sign-in, named after their short
+        # Kanidm name. Forgejo still asks once for whatever the token lacks
+        # (an email, for accounts without a Kanidm mail).
+        oauth2_client:
+          ACCOUNT_LINKING: disabled
+          ENABLE_AUTO_REGISTRATION: true
+          UPDATE_AVATAR: false
+          USERNAME: preferred_username
         openid:
           ENABLE_OPENID_SIGNIN: false
           ENABLE_OPENID_SIGNUP: false
