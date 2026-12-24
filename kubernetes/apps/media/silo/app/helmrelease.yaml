@@ -61,7 +61,7 @@ spec:
           app:
             image: &image
               repository: ghcr.io/silo-server/silo-server
-              tag: build-3589@sha256:bdb2712842d8e09e15d1abba211603cfebfe0705e00a274bf74124dcd2bec801
+              tag: build-3844@sha256:f08069677e3c216e346dff00492c0da6b5aa5d1edfa67f9d3619471a73077a39
             # The image's /init (s6-overlay) needs root; run the binary directly as uid 1000
             command:
               - silo
