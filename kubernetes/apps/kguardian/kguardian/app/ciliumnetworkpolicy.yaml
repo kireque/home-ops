@@ -1,0 +1,48 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kguardian
+spec:
+  # The controller runs on the host network, so this covers the other pods
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - {}
+    # The controller reports to the broker from the node addresses
+    - fromEntities:
+        - host
+        - kube-apiserver
+        - remote-node
+    # DNS replies from a same-node CoreDNS miss conntrack and hit ingress policy
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+  egress:
+    - toEndpoints:
+        - {}
+    - toEntities:
+        - kube-apiserver
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kguardian-frontend
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: kguardian-frontend
+  # The UI has no login of its own: only the internal gateway, which requires a
+  # Kanidm login, may reach it from outside this namespace.
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            gateway.networking.k8s.io/gateway-name: envoy-internal
+      toPorts:
+        - ports:
+            - port: "5173"
+              protocol: TCP

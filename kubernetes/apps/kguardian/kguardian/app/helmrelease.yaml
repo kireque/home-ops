@@ -1,0 +1,34 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kguardian
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: kguardian
+  interval: 1h
+  values:
+    broker:
+      # Without tokens any pod that reaches the broker can read and forge data
+      auth:
+        enabled: true
+        existingSecret: kguardian-broker-auth
+    database:
+      # Rebuilt from live traffic when lost, so it is not backed up
+      persistence:
+        size: 10Gi
+        storageClassName: ceph-block
+      resources:
+        limits:
+          memory: 2Gi
+    frontend:
+      allowedHosts:
+        - kguardian.econline.nl
+    global:
+      # No internet access; see ciliumnetworkpolicy.yaml for what is allowed
+      labels:
+        egress.policy.home.arpa/block-all: "true"
+    telemetry:
+      enabled: false
