@@ -29,7 +29,7 @@ spec:
           - name: KUBERNETES_SERVICE_PORT
             value: "6443"
           - name: KUBECONFIG
-            value: /home/headlamp/.config/Headlamp/kubeconfigs/config
+            value: /tmp/.config/Headlamp/kubeconfigs/config
         image: docker.io/rancher/shell:v7.0.0
         name: create-kubeconfig
         securityContext:
@@ -42,7 +42,7 @@ spec:
           runAsNonRoot: true
           runAsUser: 100
         volumeMounts:
-          - mountPath: /home/headlamp/.config/Headlamp/kubeconfigs
+          - mountPath: /tmp/.config/Headlamp/kubeconfigs
             name: kubeconfig
           - mountPath: /tmp/sa-token
             name: sa-token
@@ -80,7 +80,7 @@ spec:
     volumeMounts:
       - mountPath: /build/plugins
         name: headlamp-plugins
-      - mountPath: /home/headlamp/.config/Headlamp/kubeconfigs/config
+      - mountPath: /tmp/.config/Headlamp/kubeconfigs/config
         name: kubeconfig
         readOnly: true
         subPath: config
