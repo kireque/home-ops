@@ -52,6 +52,15 @@
       automerge: false,
     },
     {
+      // Silo ships several 1.2 GB builds a day and CI pulls each proposed one onto
+      // a node; updateNotScheduled keeps an open PR from following every build
+      description: "Update Silo weekly",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/silo-server/silo-server"],
+      schedule: ["before 6am on Monday"],
+      updateNotScheduled: false,
+    },
+    {
       description: "CNPG major upgrades need a new cnpg/pgNN component, never an in-place bump",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/cloudnative-pg/postgresql", "ghcr.io/tensorchord/cloudnative-vectorchord"],
