@@ -1,0 +1,30 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: headlamp
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: headlamp
+  # Headlamp signs every visitor in as cluster-admin: only the internal gateway,
+  # which requires a Kanidm login, may reach it.
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            gateway.networking.k8s.io/gateway-name: envoy-internal
+      toPorts:
+        - ports:
+            - port: "4466"
+              protocol: TCP
+    # With DSR and host-only socket LB, a same-node ClusterIP backend's replies
+    # arrive already reverse-NATed to the service IP, miss conntrack and hit
+    # ingress policy. Admit the API server and DNS so their replies get in.
+    - fromEntities:
+        - kube-apiserver
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
