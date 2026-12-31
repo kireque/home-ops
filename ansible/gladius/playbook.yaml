@@ -131,3 +131,44 @@
         - /mnt/tank/garage
         - /mnt/tank/garage/data
         - /mnt/tank/garage/meta
+
+    # The built-in OVH authenticator can't issue for names below *.econline.nl, such as the dashboard's.
+    # The script reads its credentials from that authenticator, so "OVH" must exist in TrueNAS under that name.
+    - name: acme | Create scripts directory
+      tags:
+        - acme
+      ansible.builtin.file:
+        path: /mnt/fast/scripts
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    # Runs as root, so only root may change it.
+    - name: acme | Copy DNS script
+      tags:
+        - acme
+      ansible.builtin.copy:
+        src: acme-ovh-dns.py
+        dest: /mnt/fast/scripts/acme-ovh-dns.py
+        owner: root
+        group: root
+        mode: "0700"
+
+    # Select names only; the full query returns credentials.
+    - name: acme | Check DNS authenticator
+      tags:
+        - acme
+      ansible.builtin.command: >-
+        midclt call acme.dns.authenticator.query '[["name", "=", "OVH-subdomains"]]' '{"select": ["id", "name"]}'
+      changed_when: false
+      check_mode: false
+      register: acme_authenticator
+
+    - name: acme | Create DNS authenticator
+      tags:
+        - acme
+      ansible.builtin.command: >-
+        midclt call acme.dns.authenticator.create '{"name": "OVH-subdomains", "attributes": {"authenticator": "shell",
+        "script": "/mnt/fast/scripts/acme-ovh-dns.py", "user": "root", "timeout": 60, "delay": 60}}'
+      when: acme_authenticator.stdout | from_json | length == 0
