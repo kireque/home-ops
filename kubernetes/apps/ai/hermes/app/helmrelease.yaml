@@ -211,7 +211,7 @@ spec:
                 readOnly: true
       mise:
         type: image
-        image: ghcr.io/jdx/mise:2027.1.0@sha256:e93fca4eaebca5204c284fb9b97e139154cc588829c9eb3ce86caab562fc3864
+        image: ghcr.io/jdx/mise:2027.1.2@sha256:e48b728402ef523251046cd9c983e32c7cbf8f947999baee7aa04287fa98c439
         advancedMounts:
           hermes:
             app:
